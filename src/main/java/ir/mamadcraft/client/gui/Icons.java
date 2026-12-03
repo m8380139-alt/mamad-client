@@ -161,6 +161,13 @@ public final class Icons {
                 for (int i = 0; i < 7; i++) rect(8 - (1 + i * 2) / 2f, 1.5f + i, 1 + i * 2, 1);
                 for (int i = 0; i < 7; i++) rect(8 - Math.max(1, 13 - (i + 1) * 2) / 2f, 8.5f + i, Math.max(1, 13 - (i + 1) * 2), 1);
                 return true;
+            case "Direction":
+                ring(8, 8, 6.2f, 1.4f); line(8, 3.8f, 10.5f, 9.5f, 1.4f); line(8, 3.8f, 5.5f, 9.5f, 1.4f); line(5.5f, 9.5f, 10.5f, 9.5f, 1.4f); return true;
+            case "Speed":
+                line(2, 5, 9, 5, 1.5f); line(1.5f, 8, 11, 8, 1.5f); line(3, 11, 9, 11, 1.5f);
+                line(10, 4, 14.5f, 8, 1.6f); line(14.5f, 8, 10, 12, 1.6f); return true;
+            case "Item Counter":
+                box(2, 2, 7, 7, 1.4f); box(7, 7, 7, 7, 1.4f); return true;
             default:
                 return false;
         }

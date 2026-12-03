@@ -49,14 +49,14 @@ public class MamadMenu extends GuiScreen {
 
     private static final String[] PROFILE_NAMES = {"PvP", "Clean", "Performance", "Visual", "All Off"};
     private static final String[] PROFILE_DESC = {
-            "FPS, CPS, ping, keystrokes, armor, reach, combo, sprint and no hurt cam.",
+            "FPS, CPS, ping, keystrokes, armor, reach, combo, sprint, items and no hurt cam.",
             "Only the FPS counter. Nothing else on screen.",
             "FPS Boost, Entity Culling, FPS and memory counters.",
             "Fullbright, zoom, custom crosshair, clock and FPS.",
             "Turns every optional module off."
     };
     private static final String[][] PROFILES = {
-            {"FPS", "CPS", "Ping", "Keystrokes", "Armor Status", "Reach Display", "Combo Counter", "Toggle Sprint", "No Hurt Cam"},
+            {"FPS", "CPS", "Ping", "Keystrokes", "Armor Status", "Reach Display", "Combo Counter", "Toggle Sprint", "No Hurt Cam", "Item Counter"},
             {"FPS"},
             {"FPS", "Memory", "FPS Boost", "Entity Culling"},
             {"FPS", "Fullbright", "Zoom", "Custom Crosshair", "Clock"},
@@ -287,6 +287,9 @@ public class MamadMenu extends GuiScreen {
     private static String desc(String n) {
         switch (n) {
             case "FPS": return "Shows your frames per second.";
+            case "Direction": return "Shows which way you are facing.";
+            case "Speed": return "Shows your speed in blocks per second.";
+            case "Item Counter": return "Counts blocks, arrows and Bed Wars resources.";
             case "CPS": return "Shows how many times you click per second.";
             case "Ping": return "Shows your latency to the server.";
             case "Coordinates": return "Shows your X, Y and Z position.";

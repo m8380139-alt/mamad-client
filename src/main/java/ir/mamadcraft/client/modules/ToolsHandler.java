@@ -24,6 +24,12 @@ public class ToolsHandler {
 
     private int combo;
     private long lastHit;
+    private long lastAttack;
+    private EntityLivingBase target;
+    private int targetHurt;
+    // متن Clock/Uptime/Memory هر نیم ثانیه ساخته می‌شود، نه هر فریم
+    private long textTime;
+    private String clockText = "", uptimeText = "", memoryText = "";
     private int prevResist;
     private boolean hitboxSet;
 
@@ -31,17 +37,29 @@ public class ToolsHandler {
     public void onAttack(AttackEntityEvent e) {
         Minecraft mc = Minecraft.getMinecraft();
         if (e.entityPlayer != mc.thePlayer || !(e.target instanceof EntityLivingBase)) return;
-        long now = System.currentTimeMillis();
-        if (now - lastHit > 2500) combo = 0;
-        combo++;
-        lastHit = now;
+        // ضربه فقط وقتی شمرده می‌شود که هدف واقعاً آسیب ببیند (در onTick)
+        EntityLivingBase t = (EntityLivingBase) e.target;
+        if (t != target) { target = t; targetHurt = t.hurtTime; }
+        lastAttack = System.currentTimeMillis();
     }
 
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.theWorld == null || mc.thePlayer == null) return;
+        if (mc.theWorld == null || mc.thePlayer == null) { target = null; combo = 0; return; }
+
+        if (target != null) {
+            long now = System.currentTimeMillis();
+            if (target.hurtTime > targetHurt && now - lastAttack < 1000) {
+                if (now - lastHit > 2500) combo = 0;
+                combo++;
+                lastHit = now;
+            }
+            targetHurt = target.hurtTime;
+            // مرجع موجود مرده/قدیمی نگه داشته نشود (حافظه)
+            if (now - lastAttack > 2500) target = null;
+        }
 
         int resist = mc.thePlayer.hurtResistantTime;
         if (resist > prevResist + 5) combo = 0;   // ضربه خوردی؛ کامبو قطع می‌شود
@@ -82,6 +100,17 @@ public class ToolsHandler {
         }
     }
 
+    private void refreshText() {
+        long now = System.currentTimeMillis();
+        if (now - textTime < 500) return;
+        textTime = now;
+        clockText = clockFormat.format(new Date(now));
+        long s = (now - START) / 1000L;
+        uptimeText = String.format("%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
+        Runtime rt = Runtime.getRuntime();
+        memoryText = ((rt.totalMemory() - rt.freeMemory()) >> 20) + "/" + (rt.maxMemory() >> 20) + " MB";
+    }
+
     private int infoW;
 
     private int line(FontRenderer fr, int w, int y, String label, String value) {
@@ -103,16 +132,10 @@ public class ToolsHandler {
         ir.mamadcraft.client.gui.HudLayout.begin(ir.mamadcraft.client.gui.HudLayout.INFO);
         infoW = 0;
 
-        if (ModuleManager.CLOCK.enabled) y = line(fr, w, y, "Time", clockFormat.format(new Date()));
-        if (ModuleManager.UPTIME.enabled) {
-            long s = (System.currentTimeMillis() - START) / 1000L;
-            y = line(fr, w, y, "Uptime", String.format("%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60));
-        }
-        if (ModuleManager.MEMORY.enabled) {
-            Runtime rt = Runtime.getRuntime();
-            long used = (rt.totalMemory() - rt.freeMemory()) >> 20;
-            y = line(fr, w, y, "Memory", used + "/" + (rt.maxMemory() >> 20) + " MB");
-        }
+        refreshText();
+        if (ModuleManager.CLOCK.enabled) y = line(fr, w, y, "Time", clockText);
+        if (ModuleManager.UPTIME.enabled) y = line(fr, w, y, "Uptime", uptimeText);
+        if (ModuleManager.MEMORY.enabled) y = line(fr, w, y, "Memory", memoryText);
         if (ModuleManager.SERVER.enabled) {
             ServerData sd = mc.getCurrentServerData();
             y = line(fr, w, y, "Server", sd == null ? "Singleplayer" : sd.serverIP);
