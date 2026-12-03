@@ -2,6 +2,8 @@ package ir.mamadcraft.client.modules;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.GameSettings;
+import net.minecraft.entity.boss.IBossDisplayData;
+import net.minecraft.entity.item.EntityArmorStand;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -71,6 +73,8 @@ public class PerfHandler {
         if (!ModuleManager.CULLING.enabled) return;
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.thePlayer == null || e.entity instanceof EntityPlayer) return;
+        // نوشته‌های شناور سرور (Armor Stand / اسم دلخواه) و باس‌ها همیشه دیده شوند
+        if (e.entity instanceof EntityArmorStand || e.entity instanceof IBossDisplayData || e.entity.hasCustomName()) return;
         if (e.entity.getDistanceSqToEntity(mc.thePlayer) > CULL_DIST_SQ) e.setCanceled(true);
     }
 }

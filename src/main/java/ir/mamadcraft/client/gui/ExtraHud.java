@@ -7,6 +7,9 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
@@ -15,7 +18,7 @@ import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
-/** Keystrokes / Armor Status / Potion Effects / Reach Display. */
+/** Keystrokes / Armor Status / Potion Effects / Reach Display / Item Counter. */
 public class ExtraHud {
     private long reachTime;
     private double reachValue;
@@ -80,6 +83,8 @@ public class ExtraHud {
             HudLayout.end(HudLayout.ARMOR, w - 64, h / 2 - 53, 62, 94);
         }
 
+        if (ModuleManager.ITEMS.enabled) itemCounter(mc, fr, w, h);
+
         if (ModuleManager.REACH.enabled && System.currentTimeMillis() - reachTime < 3000) {
             String s = String.format("%.2f", reachValue);
             int rw = fr.getStringWidth("Reach  " + s) + 14;
@@ -87,6 +92,46 @@ public class ExtraHud {
             Ui.statPill(fr, w / 2 - rw / 2, h / 2 + 14, "Reach", s, BrandingHandler.ORANGE, 0xFFFFFFFF);
             HudLayout.end(HudLayout.REACH, w / 2 - rw / 2, h / 2 + 14, rw, 14);
         }
+    }
+
+    // ترتیب: بلوک، تیر، آهن، طلا، الماس، زمرد (منابع بدوارز). آیکون‌ها یک بار ساخته می‌شوند.
+    private ItemStack[] countIcons;
+    private final int[] counts = new int[6];
+
+    private void itemCounter(Minecraft mc, FontRenderer fr, int w, int h) {
+        if (countIcons == null) {
+            countIcons = new ItemStack[]{new ItemStack(Blocks.wool), new ItemStack(Items.arrow), new ItemStack(Items.iron_ingot),
+                    new ItemStack(Items.gold_ingot), new ItemStack(Items.diamond), new ItemStack(Items.emerald)};
+        }
+        java.util.Arrays.fill(counts, 0);
+        for (ItemStack st : mc.thePlayer.inventory.mainInventory) {
+            if (st == null) continue;
+            if (st.getItem() instanceof ItemBlock) counts[0] += st.stackSize;
+            else for (int i = 1; i < countIcons.length; i++) {
+                if (st.getItem() == countIcons[i].getItem()) { counts[i] += st.stackSize; break; }
+            }
+        }
+        int width = 0;
+        for (int c : counts) if (c > 0) width += 22 + fr.getStringWidth(String.valueOf(c));
+        if (width == 0) return;
+        width += 6;
+        int x = w - width - 4, y = h - 24;
+        HudLayout.begin(HudLayout.ITEMS);
+        Ui.hudPanel(x, y, width, 20, BrandingHandler.ORANGE);
+        int cx = x + 7;
+        for (int i = 0; i < counts.length; i++) {
+            if (counts[i] == 0) continue;
+            GlStateManager.pushMatrix();
+            RenderHelper.enableGUIStandardItemLighting();
+            mc.getRenderItem().renderItemAndEffectIntoGUI(countIcons[i], cx, y + 2);
+            RenderHelper.disableStandardItemLighting();
+            GlStateManager.popMatrix();
+            GlStateManager.disableLighting();
+            String s = String.valueOf(counts[i]);
+            fr.drawStringWithShadow(s, cx + 17, y + 6, 0xFFFFFFFF);
+            cx += 22 + fr.getStringWidth(s);
+        }
+        HudLayout.end(HudLayout.ITEMS, x, y, width, 20);
     }
 
     private final java.util.Map<String, Float> pressAnim = new java.util.HashMap<String, Float>();
@@ -99,8 +144,7 @@ public class ExtraHud {
         if (Math.abs((down ? 1f : 0f) - p) < 0.01f) p = down ? 1f : 0f;
         pressAnim.put(label, p);
 
-        int rgb = ModuleManager.rgb(x + y * 2);
-        int accent = ModuleManager.GAMING.enabled ? (0xFF000000 | (rgb & 0xFFFFFF)) : 0xFF8B5CF6;
+        int accent = ModuleManager.GAMING.enabled ? (0xFF000000 | (ModuleManager.rgb(x + y * 2) & 0xFFFFFF)) : 0xFF8B5CF6;
         int fill = Ui.lerp(0x90101216, (accent & 0xFFFFFF) | 0xC0000000, p);
         int border = Ui.lerp(0x30FFFFFF, accent, p);
         Ui.roundRectBorder(x, y, bw, 20, 6, fill, border);

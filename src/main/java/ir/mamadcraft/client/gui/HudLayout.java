@@ -11,8 +11,8 @@ import java.util.Properties;
  * همه‌چیز آرایهٔ ثابت است تا در هر فریم هیچ آبجکتی ساخته نشود.
  */
 public final class HudLayout {
-    public static final int STATS = 0, INFO = 1, KEYS = 2, POTIONS = 3, ARMOR = 4, REACH = 5, MARK = 6, COUNT = 7;
-    public static final String[] NAMES = {"Stats", "Info", "Keystrokes", "Potions", "Armor", "Reach", "Watermark"};
+    public static final int STATS = 0, INFO = 1, KEYS = 2, POTIONS = 3, ARMOR = 4, REACH = 5, MARK = 6, ITEMS = 7, COUNT = 8;
+    public static final String[] NAMES = {"Stats", "Info", "Keystrokes", "Potions", "Armor", "Reach", "Watermark", "Items"};
 
     public static final int[] dx = new int[COUNT], dy = new int[COUNT];
     /** آخرین کادر رسم‌شده (بدون آفست)، و زمان آخرین رسم. */

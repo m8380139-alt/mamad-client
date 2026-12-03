@@ -40,11 +40,12 @@ public final class CapeManager {
     private static final String ALLOWED_PREFIX = "https://m8380139-alt.github.io/mamadcraft/";
     private static final long POLL_MS = 3000L;   // هر چند میلی‌ثانیه کیپ‌ها از سایت چک شوند
     private static final long SEEN_MS = 15000L;  // بازیکنی که تا این مدت دیده نشده از چک حذف می‌شود
+    private static final long FORGET_MS = 5 * 60 * 1000L;  // بعد از این مدت، تکسچر کیپ از حافظه آزاد می‌شود
     private static final int MAX_NAMES = 60;
     private static final int MAX_BYTES = 2 * 1024 * 1024;
 
     // نام (حروف کوچک) -> مکان تکسچر آمادهٔ نمایش
-    private static final Map<String, ResourceLocation> capes = new HashMap<String, ResourceLocation>();
+    private static final Map<String, ResourceLocation> capes = new ConcurrentHashMap<String, ResourceLocation>();
     // آدرس کیپی که الان برای هر نام نمایش داده می‌شود (برای دانلود دوباره‌ی بی‌مورد)
     private static final Map<String, String> capeUrls = new ConcurrentHashMap<String, String>();
     // نام (حروف کوچک) -> آخرین باری که بازیکن دیده شد
@@ -101,7 +102,9 @@ public final class CapeManager {
         JsonArray names = new JsonArray();
         for (Iterator<Map.Entry<String, Long>> it = seen.entrySet().iterator(); it.hasNext();) {
             Map.Entry<String, Long> e = it.next();
-            if (now - e.getValue() > SEEN_MS) { it.remove(); continue; }
+            long idle = now - e.getValue();
+            if (idle > FORGET_MS) { forget(e.getKey()); it.remove(); continue; }
+            if (idle > SEEN_MS) continue;
             if (list.size() < MAX_NAMES) { list.add(e.getKey()); names.add(new JsonPrimitive(e.getKey())); }
         }
         if (list.isEmpty()) return;
@@ -158,6 +161,15 @@ public final class CapeManager {
                 } });
             }
         }
+    }
+
+    private static void forget(final String name) {
+        runOnMain(new Runnable() { public void run() {
+            if (seen.containsKey(name)) return;   // دوباره دیده شد
+            capeUrls.remove(name);
+            ResourceLocation old = capes.remove(name);
+            release(old);
+        } });
     }
 
     private static void download(final String name, final String url) throws Exception {

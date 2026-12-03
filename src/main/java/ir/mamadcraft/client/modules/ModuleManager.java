@@ -50,6 +50,9 @@ public final class ModuleManager {
     public static final Module WATERMARK = add("Watermark", true);
     public static final Module BOOST = add("FPS Boost", false);
     public static final Module CULLING = add("Entity Culling", false);
+    public static final Module DIRECTION = add("Direction", false);
+    public static final Module SPEED = add("Speed", false);
+    public static final Module ITEMS = add("Item Counter", false);
 
     /** تنظیمات اصلی بازی قبل از FPS Boost، تا با خاموش‌کردن (حتی بعد از ری‌استارت) برگردند. */
     public static final java.util.Map<String, String> perfOrig = new java.util.LinkedHashMap<String, String>();
