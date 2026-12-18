@@ -191,6 +191,11 @@ public final class SkinManager {
     private static void saveToLibrary(File f) {
         try {
             if (inLibrary(f)) return;
+            // اگر همین فایل (با همین محتوا) قبلاً در کتابخانه هست، دوباره کپی نمی‌کنیم
+            byte[] mine = java.nio.file.Files.readAllBytes(f.toPath());
+            for (File ex : library()) {
+                if (ex.length() == mine.length && java.util.Arrays.equals(java.nio.file.Files.readAllBytes(ex.toPath()), mine)) return;
+            }
             String base = f.getName().replaceAll("[^A-Za-z0-9._-]", "_");
             if (!base.toLowerCase().endsWith(".png")) base += ".png";
             File out = new File(libDir(), base);

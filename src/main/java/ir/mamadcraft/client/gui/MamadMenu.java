@@ -112,6 +112,7 @@ public class MamadMenu extends GuiScreen {
         }
         Keyboard.enableRepeatEvents(true);
         ImageCache.retryFailed();
+        ir.mamadcraft.client.music.Favicons.retryFailed();
         if (SiteAccount.isLoggedIn()) CapeStore.refresh();
         layout();
     }
