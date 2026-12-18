@@ -153,6 +153,7 @@ public final class SkinManager {
                     os.close();
                 }
             }
+            saveToLibrary(f);
             apply(img);
             saveProps();
             setStatus("Skin applied", false);
@@ -171,6 +172,103 @@ public final class SkinManager {
         boolean okH = h == w || h * 2 == w;
         if (!okW || !okH) return "Size must be 64, 128, 256, 512 or 1024 wide, square or half height (yours: " + w + "x" + h + ")";
         return null;
+    }
+
+    // ---------------------------------------------------------------- کتابخانهٔ اسکین‌ها
+
+    private static File libDir() {
+        File d = new File(dir(), "library");
+        if (!d.isDirectory()) d.mkdirs();
+        return d;
+    }
+
+    private static boolean inLibrary(File f) {
+        try { return f.getCanonicalFile().getParentFile().equals(libDir().getCanonicalFile()); }
+        catch (Exception e) { return false; }
+    }
+
+    /** اسکین انتخاب‌شده را در کتابخانه نگه می‌دارد تا بعداً با یک کلیک برگردد. */
+    private static void saveToLibrary(File f) {
+        try {
+            if (inLibrary(f)) return;
+            // اگر همین فایل (با همین محتوا) قبلاً در کتابخانه هست، دوباره کپی نمی‌کنیم
+            byte[] mine = java.nio.file.Files.readAllBytes(f.toPath());
+            for (File ex : library()) {
+                if (ex.length() == mine.length && java.util.Arrays.equals(java.nio.file.Files.readAllBytes(ex.toPath()), mine)) return;
+            }
+            String base = f.getName().replaceAll("[^A-Za-z0-9._-]", "_");
+            if (!base.toLowerCase().endsWith(".png")) base += ".png";
+            File out = new File(libDir(), base);
+            int n = 1;
+            while (out.exists()) out = new File(libDir(), base.substring(0, base.length() - 4) + "_" + (n++) + ".png");
+            InputStream in = new FileInputStream(f);
+            OutputStream os = new FileOutputStream(out);
+            try {
+                byte[] buf = new byte[8192];
+                int r;
+                while ((r = in.read(buf)) > 0) os.write(buf, 0, r);
+            } finally {
+                in.close();
+                os.close();
+            }
+        } catch (Exception e) {
+            System.out.println("[MamadClient] skin library save failed: " + e);
+        }
+    }
+
+    public static File[] library() {
+        File[] fs = libDir().listFiles();
+        if (fs == null) return new File[0];
+        java.util.List<File> out = new java.util.ArrayList<File>();
+        for (File f : fs) if (f.isFile() && f.getName().toLowerCase().endsWith(".png")) out.add(f);
+        java.util.Collections.sort(out);
+        return out.toArray(new File[0]);
+    }
+
+    /** یک اسکین کتابخانه را در ترد جدا اعمال می‌کند. */
+    public static void applyFromLibrary(final File f) {
+        if (busy || !inLibrary(f)) return;
+        busy = true;
+        Thread t = new Thread(new Runnable() {
+            public void run() {
+                try { importFile(f); } finally { busy = false; }
+            }
+        }, "MamadClient-SkinLib");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    public static void deleteFromLibrary(File f) {
+        if (inLibrary(f)) f.delete();
+    }
+
+    /** تصویر کوچک اسکین برای کارت کتابخانه (فقط ترد اصلی). null اگر خوانده نشد. */
+    private static final java.util.Map<String, ResourceLocation> thumbs = new java.util.HashMap<String, ResourceLocation>();
+    private static final java.util.Set<String> thumbBad = new java.util.HashSet<String>();
+
+    public static ResourceLocation thumb(File f) {
+        String key = f.getName() + ":" + f.length();
+        ResourceLocation r = thumbs.get(key);
+        if (r != null || thumbBad.contains(key)) return r;
+        try {
+            BufferedImage img = SafeImage.read(f, MAX_SIZE, MAX_BYTES);
+            if (validate(img) != null) { thumbBad.add(key); return null; }
+            img = new ImageBufferDownload().parseUserSkin(img);
+            if (img.getWidth() != 64 || img.getHeight() != 64) {
+                // اسکین HD را به ۶۴×۶۴ کوچک می‌کنیم تا مختصات صورت ثابت باشد
+                BufferedImage small = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+                java.awt.Graphics2D g = small.createGraphics();
+                g.drawImage(img, 0, 0, 64, 64, null);
+                g.dispose();
+                img = small;
+            }
+            r = Minecraft.getMinecraft().getTextureManager().getDynamicTextureLocation("mamadthumb", new DynamicTexture(img));
+            thumbs.put(key, r);
+            return r;
+        } catch (Exception e) {
+            thumbBad.add(key);
+            return null;
+        }
     }
 
     // ---------------------------------------------------------------- اعمال و بازنشانی
