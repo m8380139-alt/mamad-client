@@ -55,3 +55,18 @@ jobs:
           cp "$(ls build/libs/mamadclient-*.jar | head -1)" mamadclient.jar
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest mamadclient.jar --target "$GITHUB_SHA" --title "Mamad Client (latest)" --notes "Auto-built from ${GITHUB_SHA::7}" --latest
+
+      - name: Publish jar to website (fallback if this repo is ever made private)
+        env:
+          SITE_TOKEN: ${{ secrets.SITE_TOKEN }}
+        run: |
+          if [ -z "$SITE_TOKEN" ]; then echo "SITE_TOKEN not set, skipping"; exit 0; fi
+          git clone -q --depth 1 "https://x-access-token:${SITE_TOKEN}@github.com/m8380139-alt/mamadcraft.git" ../site
+          cp mamadclient.jar ../site/downloads/mamadclient.jar
+          cd ../site
+          if git diff --quiet -- downloads/mamadclient.jar; then echo "jar unchanged"; exit 0; fi
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add downloads/mamadclient.jar
+          git commit -q -m "mamadclient.jar from ${GITHUB_SHA::7}"
+          git push
