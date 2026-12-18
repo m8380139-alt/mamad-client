@@ -79,6 +79,9 @@ dependencies {
     }
     annotationProcessor("org.spongepowered:mixin:0.8.5-SNAPSHOT")
 
+    // پخش mp3 برای پلیر موزیک
+    shadowImpl("com.googlecode.soundlibs:jlayer:1.0.1.4")
+
     // If you don't want to log in with your real minecraft account, remove this line
     runtimeOnly("me.djtheredstoner:DevAuth-forge-legacy:1.2.1")
 
@@ -138,6 +141,9 @@ tasks.shadowJar {
 
     // If you want to include other dependencies and shadow them, you can relocate them in here
     fun relocate(name: String) = relocate(name, "$baseGroup.deps.$name")
+
+    // پلیر موزیک (JLayer) داخل جار کلاینت می‌رود؛ جابه‌جا می‌شود تا با مودهای دیگر تداخل نکند
+    relocate("javazoom")
 }
 
 tasks.assemble.get().dependsOn(tasks.remapJar)

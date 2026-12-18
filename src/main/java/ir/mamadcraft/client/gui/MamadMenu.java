@@ -6,6 +6,7 @@ import ir.mamadcraft.client.cosmetics.CapeStore;
 import ir.mamadcraft.client.cosmetics.ImageCache;
 import ir.mamadcraft.client.cosmetics.SkinManager;
 import ir.mamadcraft.client.modules.ModuleManager;
+import ir.mamadcraft.client.music.MusicPlayer;
 import ir.mamadcraft.client.modules.ToolsHandler;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiScreen;
@@ -22,6 +23,7 @@ import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,7 +42,9 @@ public class MamadMenu extends GuiScreen {
     private static final int GAP = 8;
     private static final int CARD_H = 74;   // ارتفاع کارت ماژول
     private static final int PROF_H = 52;   // ارتفاع ردیف پروفایل
-    private static final int TABS = 4;
+    private static final int TABS = 6;
+    private static final int TAB_P = 27;    // فاصلهٔ تب‌ها در نوار کناری
+    private static final int TAB_H = 25;
 
     private static final String[] CATS = {"All", "PvP", "HUD", "Visual", "Utility", "Perf"};
     private static final int[] SWATCHES = {0x8B5CF6, 0xFF3B3B, 0xFFD60A, 0x4CD964, 0x32D4FF, 0x5E7CFF, 0xB26BFF, 0xFFFFFF};
@@ -64,7 +68,7 @@ public class MamadMenu extends GuiScreen {
     };
 
     private final GuiScreen parent;
-    private int tab = 0;                    // 0 = Tools، 1 = Cape، 2 = Profiles، 3 = Skin
+    private int tab = 0;                    // 0 = Tools، 1 = Cape، 2 = Profiles، 3 = Skin، 4 = Music، 5 = Packs
     private int cat = 0;                    // دستهٔ انتخاب‌شده در Tools
     private String selMod;                  // ماژول انتخاب‌شده (پنل جزئیات)
     private String search = "";
@@ -154,8 +158,8 @@ public class MamadMenu extends GuiScreen {
             float d = scrollT[i] - scroll[i];
             scroll[i] = Math.abs(d) < 0.4f ? scrollT[i] : scroll[i] + d * 0.3f;
         }
-        float td = tab * 32f - tabY;
-        tabY = Math.abs(td) < 0.3f ? tab * 32f : tabY + td * 0.3f;
+        float td = tab * (float) TAB_P - tabY;
+        tabY = Math.abs(td) < 0.3f ? tab * (float) TAB_P : tabY + td * 0.3f;
     }
 
     private void resetScroll() {
@@ -169,6 +173,9 @@ public class MamadMenu extends GuiScreen {
         search = "";
         searchFocus = false;
         if (i == 1 && SiteAccount.isLoggedIn()) CapeStore.refresh();
+        if (i == 3) skinLib = SkinManager.library();
+        if (i == 4) MusicPlayer.refresh();
+        if (i == 5) ExtraTabs.refreshPacks();
     }
 
     // ---------------------------------------------------------------- ابزارهای رسم
@@ -195,6 +202,19 @@ public class MamadMenu extends GuiScreen {
     private void personIcon(int x, int y, int color) {
         Ui.roundRect(x + 3, y, 6, 6, 2, color);
         Ui.roundRect(x, y + 7, 12, 5, 2, color);
+    }
+
+    /** آیکون تب Music: نت موسیقی. */
+    private void noteIcon(int x, int y, int color) {
+        Ui.roundRect(x + 7, y, 2, 9, 1, color);
+        Ui.roundRect(x + 7, y, 6, 3, 1, color);
+        Ui.roundRect(x + 2, y + 7, 7, 5, 2, color);
+    }
+
+    /** آیکون تب Packs: جعبه. */
+    private void packIcon(int x, int y, int color) {
+        Ui.roundRect(x + 2, y, 8, 3, 1, color);
+        Ui.roundRect(x, y + 4, 12, 8, 2, color);
     }
 
     private void clip(int x, int y, int w, int h) {
@@ -342,13 +362,28 @@ public class MamadMenu extends GuiScreen {
         drawGradientRect(x0 + SW + 8, y0 + 1, x0 + W - 14, y0 + 34, 0x168B5CF6, 0x008B5CF6);
         Ui.roundRect(x0 + 6, y0 + 6, SW - 6, H - 12, 10, 0x44000000);
 
+        // درخشش متحرک آرام پشت محتوا (حس آینده‌نگر)
+        double ph = (System.currentTimeMillis() % 9000L) / 9000.0 * Math.PI * 2;
+        int orbX = x0 + SW + 40 + (int) ((W - SW - 120) * (0.5 + 0.5 * Math.sin(ph)));
+        int orbY = y0 + H - 40 - (int) (30 * (0.5 + 0.5 * Math.cos(ph * 0.7)));
+        Ui.roundRect(orbX - 70, orbY - 70, 140, 140, 70, 0x0A8B5CF6);
+        Ui.roundRect(orbX - 46, orbY - 46, 92, 92, 46, 0x0C8B5CF6);
+        Ui.roundRect(orbX - 24, orbY - 24, 48, 48, 24, 0x0E8B5CF6);
+        // خط نوری متحرک زیر هدر
+        int lineW = 90;
+        int lineX = x0 + SW + 14 + (int) ((W - SW - 28 - lineW) * (0.5 + 0.5 * Math.sin(ph * 1.5)));
+        Ui.roundRectV(lineX, y0 + 44, lineW, 2, 1, 0x008B5CF6, 0x00FFFFFF);
+        Ui.roundRect(lineX, y0 + 44, lineW, 1, 0, 0x558B5CF6);
+
         drawSidebar(mx, my);
         drawHeader(mx, my);
 
         if (tab == 0) drawTools(mx, my);
         else if (tab == 1) drawCapes(mx, my);
         else if (tab == 2) drawProfiles(mx, my);
-        else drawSkin(mx, my);
+        else if (tab == 3) drawSkin(mx, my);
+        else if (tab == 4) drawMusicTab(mx, my);
+        else drawPacksTab(mx, my);
 
         GlStateManager.color(1f, 1f, 1f, 1f);
     }
@@ -358,25 +393,27 @@ public class MamadMenu extends GuiScreen {
         fontRendererObj.drawStringWithShadow("Mamad Client", x0 + 46, y0 + 16, 0xFFFFFFFF);
         fontRendererObj.drawString("1.8.9", x0 + 46, y0 + 27, 0xFF8A8A92);
 
-        String[] names = {"Tools", "Cape", "Profiles", "Skin"};
-        ResourceLocation[] icons = {ICON_GEAR, ICON_CAPE, null, null};
+        String[] names = {"Tools", "Cape", "Profiles", "Skin", "Music", "Packs"};
+        ResourceLocation[] icons = {ICON_GEAR, ICON_CAPE, null, null, null, null};
         int nx = x0 + 12, nw = SW - 18;
 
         // نشانگر متحرک تب انتخاب‌شده
         int ay = y0 + 56 + (int) tabY;
-        Ui.roundRect(nx, ay, nw, 28, 10, 0x558B5CF6);
-        Ui.roundRect(nx, ay + 7, 3, 14, 1, Ui.ACCENT);
+        Ui.roundRect(nx, ay, nw, TAB_H, 10, 0x558B5CF6);
+        Ui.roundRect(nx, ay + 6, 3, TAB_H - 12, 1, Ui.ACCENT);
 
         for (int i = 0; i < TABS; i++) {
-            int ny = y0 + 56 + i * 32;
+            int ny = y0 + 56 + i * TAB_P;
             boolean sel = tab == i;
-            boolean hov = Ui.inside(mx, my, nx, ny, nw, 28);
-            if (!sel && hov) Ui.roundRect(nx, ny, nw, 28, 10, 0x22FFFFFF);
+            boolean hov = Ui.inside(mx, my, nx, ny, nw, TAB_H);
+            if (!sel && hov) Ui.roundRect(nx, ny, nw, TAB_H, 10, 0x22FFFFFF);
             int col = sel ? Ui.ACCENT : 0xFFD0D0D6;
-            if (icons[i] != null) icon(icons[i], nx + 9, ny + 8, 12, col);
-            else if (i == 3) personIcon(nx + 9, ny + 8, col);
-            else slidersIcon(nx + 9, ny + 8, col);
-            fontRendererObj.drawString(names[i], nx + 28, ny + 10, sel ? 0xFFFFFFFF : 0xFFC8C8CE);
+            if (icons[i] != null) icon(icons[i], nx + 9, ny + 7, 12, col);
+            else if (i == 3) personIcon(nx + 9, ny + 7, col);
+            else if (i == 4) noteIcon(nx + 9, ny + 7, col);
+            else if (i == 5) packIcon(nx + 9, ny + 7, col);
+            else slidersIcon(nx + 9, ny + 7, col);
+            fontRendererObj.drawString(names[i], nx + 28, ny + 9, sel ? 0xFFFFFFFF : 0xFFC8C8CE);
         }
 
         // حساب سایت + بستن
@@ -394,7 +431,7 @@ public class MamadMenu extends GuiScreen {
     }
 
     private void drawHeader(int mx, int my) {
-        String title = tab == 0 ? "Tools" : tab == 1 ? "Cape" : tab == 2 ? "Profiles" : "Skin";
+        String title = tab == 0 ? "Tools" : tab == 1 ? "Cape" : tab == 2 ? "Profiles" : tab == 3 ? "Skin" : tab == 4 ? "Music" : "Packs";
         fontRendererObj.drawStringWithShadow(title, cx, y0 + 14, 0xFFFFFFFF);
         String sub;
         int subColor = 0xFF8A8A92;
@@ -406,6 +443,10 @@ public class MamadMenu extends GuiScreen {
             sub = "One-click module sets";
         } else if (tab == 3) {
             sub = SkinManager.hasSkin() ? "Custom skin on  -  only you see it" : "Using your normal skin";
+        } else if (tab == 4) {
+            sub = MusicPlayer.isActive() && !MusicPlayer.currentName().isEmpty() ? "Now playing  -  " + MusicPlayer.currentName() : "Stream online or play your own files";
+        } else if (tab == 5) {
+            sub = "Your resource packs";
         } else if (!SiteAccount.isLoggedIn()) {
             sub = "Sign in to use your capes";
         } else if (!CapeStore.status.isEmpty()) {
@@ -806,16 +847,22 @@ public class MamadMenu extends GuiScreen {
 
     // ---------------------------------------------------------------- Skin
 
+    private static final int SK_CARD_W = 64, SK_CARD_H = 82, SK_GAP = 6;
+    private File[] skinLib = new File[0];
+    private long skinLibAt, lastSpin;
+
+    private int skinPanelW() { return cw >= 470 ? 190 : 150; }
+
     private int[] skinRect(int i) {
-        int gw = cw - 164 - 10;
-        int fw = Math.min(gw - 28, 220);
+        int gw = cw - skinPanelW() - 10;
+        int fw = Math.min(gw - 28, 280);
         int x = cx + 14;
-        int half = (fw - 6) / 2;
+        int third = (fw - 12) / 3;
         switch (i) {
-            case 0: return new int[]{x, cy + 60, Math.min(fw, 180), 24};
-            case 1: return new int[]{x, cy + 108, half, 20};
-            case 2: return new int[]{x + half + 6, cy + 108, half, 20};
-            default: return new int[]{x, cy + 140, fw, 20};
+            case 0: return new int[]{x, cy + 48, fw, 24};                        // انتخاب فایل
+            case 1: return new int[]{x, cy + 80, third, 20};                     // Classic
+            case 2: return new int[]{x + third + 6, cy + 80, third, 20};         // Slim
+            default: return new int[]{x + 2 * (third + 6), cy + 80, third, 20};  // Reset
         }
     }
 
@@ -824,48 +871,111 @@ public class MamadMenu extends GuiScreen {
         return Ui.inside(mx, my, r[0], r[1], r[2], r[3]);
     }
 
+    private int skinGridTop() { return cy + 128; }
+    private int skinCols() { return Math.max(1, (cw - skinPanelW() - 10 - 28 + SK_GAP) / (SK_CARD_W + SK_GAP)); }
+    private int skinCardX(int i) { return cx + 14 + (i % skinCols()) * (SK_CARD_W + SK_GAP); }
+    private int skinCardY(int i) { return skinGridTop() + (i / skinCols()) * (SK_CARD_H + SK_GAP) - (int) scroll[3]; }
+
     private void drawSkin(int mx, int my) {
-        int panelW = 164;
+        int panelW = skinPanelW();
         int gw = cw - panelW - 10;
 
+        long now = System.currentTimeMillis();
+        if (now - skinLibAt > 1500) { skinLib = SkinManager.library(); skinLibAt = now; }
+
         Ui.roundRect(cx, cy, gw, ch, 12, 0x28FFFFFF);
-        fontRendererObj.drawStringWithShadow("Custom skin", cx + 14, cy + 14, 0xFFFFFFFF);
-        fontRendererObj.drawString("Pick a skin file from your computer.", cx + 14, cy + 28, 0xFF8A8A92);
-        fontRendererObj.drawString("PNG 64 to 1024 px (HD ok). Only you can see it.", cx + 14, cy + 40, 0xFF8A8A92);
+        Ui.roundRectV(cx, cy, gw, 40, 12, 0x338B5CF6, 0x008B5CF6);
+        fontRendererObj.drawStringWithShadow("Custom skin", cx + 14, cy + 12, 0xFFFFFFFF);
+        fontRendererObj.drawString("PNG 64-1024 px. Only you can see it.", cx + 14, cy + 26, 0xFF8A8A92);
 
         int[] r = skinRect(0);
         if (SkinManager.isBusy()) {
             Ui.roundRect(r[0], r[1], r[2], r[3], 12, 0x30FFFFFF);
-            centered("Waiting for file...", r[0] + r[2] / 2, r[1] + 8, 0xFF8A8A92);
+            centered("Working...", r[0] + r[2] / 2, r[1] + 8, 0xFF8A8A92);
         } else {
-            button("Choose file...", r[0], r[1], r[2], r[3], Ui.ACCENT, Ui.ACCENT_HOVER, 0xFFFFFFFF, mx, my);
+            boolean h = skinHit(0, mx, my);
+            Ui.roundRectV(r[0], r[1], r[2], r[3], 12, h ? 0xFFA78BFA : 0xFF9B72F8, h ? 0xFF7C4DEB : 0xFF7040E0);
+            centered("+  Choose skin file", r[0] + r[2] / 2, r[1] + 8, 0xFFFFFFFF);
         }
 
-        fontRendererObj.drawString("Arm model", cx + 14, cy + 96, 0xFF8A8A92);
         boolean slim = SkinManager.isSlim();
-        int[] a = skinRect(1), b = skinRect(2);
+        int[] a = skinRect(1), b = skinRect(2), d = skinRect(3);
         button("Classic", a[0], a[1], a[2], a[3], slim ? Ui.BTN : Ui.ACCENT, slim ? Ui.BTN_HOVER : Ui.ACCENT_HOVER, 0xFFFFFFFF, mx, my);
         button("Slim", b[0], b[1], b[2], b[3], slim ? Ui.ACCENT : Ui.BTN, slim ? Ui.ACCENT_HOVER : Ui.BTN_HOVER, 0xFFFFFFFF, mx, my);
-
-        int[] d = skinRect(3);
         if (SkinManager.hasSkin()) {
-            button("Reset to default skin", d[0], d[1], d[2], d[3], Ui.BTN, Ui.BTN_HOVER, 0xFFFFFFFF, mx, my);
+            button("Reset", d[0], d[1], d[2], d[3], Ui.DANGER, Ui.DANGER_HOVER, 0xFFFFFFFF, mx, my);
         } else {
             Ui.roundRect(d[0], d[1], d[2], d[3], 10, 0x30FFFFFF);
-            centered("Reset to default skin", d[0] + d[2] / 2, d[1] + 6, 0xFF6A6A72);
+            centered("Reset", d[0] + d[2] / 2, d[1] + 6, 0xFF6A6A72);
         }
 
         String st = SkinManager.status();
         if (!st.isEmpty()) {
-            text(fontRendererObj.trimStringToWidth(st, gw - 28), cx + 14, cy + 170, SkinManager.statusIsError() ? 0xFFFF6B6B : 0xFF6BE675);
+            text(fontRendererObj.trimStringToWidth(st, gw - 28), cx + 14, cy + 106, SkinManager.statusIsError() ? 0xFFFF6B6B : 0xFF6BE675);
         }
+
+        // کتابخانهٔ اسکین‌ها
+        int gy = skinGridTop();
+        int gh = cy + ch - gy - 6;
+        fontRendererObj.drawString("YOUR SKINS", cx + 14, gy - 12, 0xFF8A8A92);
+        int rows = (skinLib.length + skinCols() - 1) / skinCols();
+        float max = Math.max(0, rows * (SK_CARD_H + SK_GAP) - gh);
+        scrollT[3] = clampf(scrollT[3], 0f, max);
+        if (skinLib.length == 0) {
+            centered("Skins you pick appear here", cx + gw / 2, gy + gh / 2 - 8, 0xFF6A6A72);
+            centered("click one to wear it again", cx + gw / 2, gy + gh / 2 + 4, 0xFF55555C);
+        }
+        clip(cx + 8, gy, gw - 16, gh);
+        for (int i = 0; i < skinLib.length; i++) {
+            int x = skinCardX(i), y = skinCardY(i);
+            if (y + SK_CARD_H < gy || y > gy + gh) continue;
+            boolean hov = Ui.inside(mx, my, x, y, SK_CARD_W, SK_CARD_H) && Ui.inside(mx, my, cx, gy, gw, gh);
+            Ui.roundRect(x, y, SK_CARD_W, SK_CARD_H, 10, hov ? 0x44FFFFFF : 0x30FFFFFF);
+            if (hov) Ui.roundRect(x, y, SK_CARD_W, SK_CARD_H, 10, 0x188B5CF6);
+            ResourceLocation th = SkinManager.thumb(skinLib[i]);
+            int hs = 40, hx = x + (SK_CARD_W - hs) / 2, hy = y + 8;
+            if (th != null) {
+                mc.getTextureManager().bindTexture(th);
+                GlStateManager.enableBlend();
+                GlStateManager.color(1f, 1f, 1f, 1f);
+                Gui.drawScaledCustomSizeModalRect(hx, hy, 8, 8, 8, 8, hs, hs, 64, 64);
+                Gui.drawScaledCustomSizeModalRect(hx - 1, hy - 1, 40, 8, 8, 8, hs + 2, hs + 2, 64, 64);
+            } else {
+                Ui.roundRect(hx, hy, hs, hs, 8, 0x30FFFFFF);
+            }
+            String nm = skinLib[i].getName();
+            if (nm.toLowerCase(Locale.ROOT).endsWith(".png")) nm = nm.substring(0, nm.length() - 4);
+            centered(fontRendererObj.trimStringToWidth(nm, SK_CARD_W - 8), x + SK_CARD_W / 2, y + 56, 0xFFE0E0E6);
+            centered("Wear", x + SK_CARD_W / 2, y + 68, hov ? 0xFFC4B5FD : 0xFF6A6A72);
+            if (hov) {
+                boolean xh = Ui.inside(mx, my, x + SK_CARD_W - 14, y + 3, 11, 11);
+                Ui.roundRect(x + SK_CARD_W - 14, y + 3, 11, 11, 5, xh ? Ui.RED : 0x66000000);
+                centered("x", x + SK_CARD_W - 8, y + 5, 0xFFFFFFFF);
+            }
+        }
+        unclip();
 
         // پیش‌نمایش
         int px = cx + gw + 10;
         Ui.roundRect(px, cy, panelW, ch, 12, 0x28FFFFFF);
+        Ui.roundRectV(px, cy, panelW, ch, 12, 0x2A8B5CF6, 0x08000000);
         int modelH = ch - 24;
         int scale = Math.max(18, Math.min(130, (int) ((modelH - 28) / 1.9f)));
         int feetY = cy + 12 + (modelH - 28 - (int) (1.9f * scale)) / 2 + (int) (1.9f * scale);
+        int mid = px + panelW / 2;
+        // هالهٔ نرم پشت مدل و سکوی زیر پا
+        int gr = (int) (scale * 1.15f);
+        int gcy = feetY - (int) (scale * 0.95f);
+        Ui.roundRect(mid - gr, gcy - gr, gr * 2, gr * 2, gr, 0x108B5CF6);
+        Ui.roundRect(mid - gr * 3 / 4, gcy - gr * 3 / 4, gr * 3 / 2, gr * 3 / 2, gr * 3 / 4, 0x148B5CF6);
+        Ui.roundRect(mid - gr / 2, gcy - gr / 2, gr, gr, gr / 2, 0x188B5CF6);
+        Ui.roundRect(mid - scale / 2 - 8, feetY - 2, scale + 16, 8, 4, 0x558B5CF6);
+        Ui.roundRect(mid - scale / 2, feetY - 1, scale, 5, 2, 0x88C4B5FD);
+
+        // چرخش آرام وقتی کاربر مدل را نگرفته
+        if (!dragging) yaw += Math.min(100L, now - (lastSpin == 0 ? now : lastSpin)) * 0.03f;
+        lastSpin = now;
+
         boolean custom = SkinManager.hasSkin();
         GlStateManager.color(1f, 1f, 1f, 1f);   // متن رنگی (مثلاً پیام سبز) رنگ OpenGL را عوض می‌کند و مدل را رنگی می‌کرد
         GlStateManager.pushMatrix();
@@ -949,8 +1059,35 @@ public class MamadMenu extends GuiScreen {
         if (skinHit(1, mx, my)) { SkinManager.setSlim(false); return; }
         if (skinHit(2, mx, my)) { SkinManager.setSlim(true); return; }
         if (skinHit(3, mx, my)) { if (SkinManager.hasSkin()) SkinManager.reset(); return; }
-        int px = cx + cw - 164;
-        if (Ui.inside(mx, my, px, cy, 164, ch)) { dragging = true; lastDragX = mx; }
+        int gw = cw - skinPanelW() - 10;
+        int gy = skinGridTop(), gh = cy + ch - gy - 6;
+        if (Ui.inside(mx, my, cx, gy, gw, gh)) {
+            for (int i = 0; i < skinLib.length; i++) {
+                int x = skinCardX(i), y = skinCardY(i);
+                if (!Ui.inside(mx, my, x, y, SK_CARD_W, SK_CARD_H)) continue;
+                if (Ui.inside(mx, my, x + SK_CARD_W - 14, y + 3, 11, 11)) {
+                    SkinManager.deleteFromLibrary(skinLib[i]);
+                    skinLib = SkinManager.library();
+                } else if (!SkinManager.isBusy()) {
+                    SkinManager.applyFromLibrary(skinLib[i]);
+                }
+                return;
+            }
+        }
+        int px = cx + cw - skinPanelW();
+        if (Ui.inside(mx, my, px, cy, skinPanelW(), ch)) { dragging = true; lastDragX = mx; }
+    }
+
+    // ---------------------------------------------------------------- Music / Packs
+
+    private void drawMusicTab(int mx, int my) {
+        scrollT[4] = clampf(scrollT[4], 0f, ExtraTabs.musicMaxScroll(cy, ch));
+        ExtraTabs.drawMusic(cx, cy, cw, ch, scroll[4], mx, my);
+    }
+
+    private void drawPacksTab(int mx, int my) {
+        scrollT[5] = clampf(scrollT[5], 0f, ExtraTabs.packsMaxScroll(cy, ch));
+        ExtraTabs.drawPacks(cx, cy, cw, ch, scroll[5], mx, my);
     }
 
     // ---------------------------------------------------------------- ورودی
@@ -968,7 +1105,7 @@ public class MamadMenu extends GuiScreen {
 
         // نوار کناری
         for (int i = 0; i < TABS; i++) {
-            if (Ui.inside(mx, my, x0 + 12, y0 + 56 + i * 32, SW - 18, 28)) { setTab(i); return; }
+            if (Ui.inside(mx, my, x0 + 12, y0 + 56 + i * TAB_P, SW - 18, TAB_H)) { setTab(i); return; }
         }
         if (Ui.inside(mx, my, x0 + 12, y0 + H - 64, SW - 18, 22)) { mc.displayGuiScreen(new LoginScreen(this)); return; }
         if (Ui.inside(mx, my, x0 + 12 + (SW - 18) / 2 - 13, y0 + H - 37, 26, 26)) { close(); return; }
@@ -983,7 +1120,9 @@ public class MamadMenu extends GuiScreen {
         if (tab == 0) clickTools(mx, my);
         else if (tab == 1) clickCapes(mx, my);
         else if (tab == 2) clickProfiles(mx, my);
-        else clickSkin(mx, my);
+        else if (tab == 3) clickSkin(mx, my);
+        else if (tab == 4) ExtraTabs.clickMusic(cx, cy, cw, ch, scroll[4], mx, my);
+        else ExtraTabs.clickPacks(this, cx, cy, cw, mx, my);
     }
 
     private int cardAt(int mx, int my, int count) {
@@ -1141,6 +1280,8 @@ public class MamadMenu extends GuiScreen {
             else if (key == Keyboard.KEY_2) setTab(1);
             else if (key == Keyboard.KEY_3) setTab(2);
             else if (key == Keyboard.KEY_4) setTab(3);
+            else if (key == Keyboard.KEY_5) setTab(4);
+            else if (key == Keyboard.KEY_6) setTab(5);
             return;
         }
         if (key == Keyboard.KEY_RETURN) { searchFocus = false; return; }
