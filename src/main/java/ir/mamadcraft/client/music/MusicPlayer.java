@@ -25,7 +25,6 @@ public final class MusicPlayer {
     private static volatile boolean playing;
     private static volatile boolean paused;
     private static volatile float volume = 0.7f;
-    private static volatile boolean volumeDirty = true;
     private static volatile String error = "";
     private static volatile long session;          // با هر پخش جدید زیاد می‌شود تا ترد قبلی خودش را ببندد
     private static volatile Player current;
@@ -179,7 +178,6 @@ public final class MusicPlayer {
 
     public static void setVolume(float v) {
         volume = Math.max(0f, Math.min(1f, v));
-        volumeDirty = true;
     }
 
     /** خروجی صدا با قابلیت مکث و تغییر بلندی صدا. */
@@ -189,13 +187,16 @@ public final class MusicPlayer {
             while (paused && playing) {
                 try { Thread.sleep(40); } catch (InterruptedException e) { return; }
             }
-            super.writeImpl(samples, offs, len);
-            if (volumeDirty) {
-                // خط صدا بعد از اولین نوشتن ساخته می‌شود، پس بلندی صدا را بعد از آن اعمال می‌کنیم
-                volumeDirty = false;
-                float v = volume;
-                setLineGain(v <= 0.001f ? -80f : (float) (20.0 * Math.log10(v)));
+            // بلندی صدا: نمونه‌های صدا را در ضریب صدا ضرب می‌کنیم (مستقل از نسخهٔ کتابخانه)
+            float v = volume;
+            if (v >= 0.999f) {
+                super.writeImpl(samples, offs, len);
+            } else {
+                short[] tmp = new short[len];
+                for (int i = 0; i < len; i++) tmp[i] = (short) (samples[offs + i] * v);
+                super.writeImpl(tmp, 0, len);
             }
+        }
         }
     }
 }
