@@ -197,6 +197,5 @@ public final class MusicPlayer {
                 super.writeImpl(tmp, 0, len);
             }
         }
-        }
     }
 }
